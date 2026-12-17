@@ -1,0 +1,10 @@
+query {
+  reviews {
+    id
+    text
+    product {
+      id
+      name
+    }
+  }
+}

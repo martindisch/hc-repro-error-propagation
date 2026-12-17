@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <PackageVersion Include="HotChocolate.AspNetCore" Version="16.8.2" />
+    <PackageVersion Include="HotChocolate.Types.Analyzers" Version="16.8.2" />
+    <PackageVersion Include="HotChocolate.Fusion.AspNetCore" Version="16.8.2" />
+    <PackageVersion Include="HotChocolate.Fusion.Aspire" Version="16.8.2" />
+  </ItemGroup>
+</Project>
