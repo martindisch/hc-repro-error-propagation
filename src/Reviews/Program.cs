@@ -3,7 +3,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder
     .AddGraphQL("reviews")
     .AddReviewsTypes()
-    .AddGlobalObjectIdentification(registerNodeInterface: false);
+    .AddGlobalObjectIdentification(o => o.MarkNodeFieldAsLookup = true);
 
 var app = builder.Build();
 

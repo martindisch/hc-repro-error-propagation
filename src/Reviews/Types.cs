@@ -2,23 +2,35 @@
 
 namespace Reviews;
 
-public sealed record Product([property: ID<Product>, Shareable] int Id);
-
-public sealed record Review(int Id, string Text, Product Product);
-
-[QueryType]
-public static partial class ReviewQueries
+[Node]
+public sealed record Product(int Id)
 {
-    private static readonly Review[] s_reviews =
+    [NodeResolver]
+    public static Product? Get(int id) => new(id);
+}
+
+[Node]
+public sealed record Review(int Id, string Text, Product Product)
+{
+    [NodeResolver]
+    public static Review? Get(int id) => ReviewRepository.GetById(id);
+}
+
+public static class ReviewRepository
+{
+    private static readonly Review[] reviews =
     [
         new(1, "Great table!", new Product(1)),
         new(2, "Missing product!", new Product(2))
     ];
 
-    public static IReadOnlyList<Review> GetReviews() => s_reviews;
+    public static Review? GetById(int id) => reviews.FirstOrDefault(r => r.Id == id);
+}
 
-    // Comment out this lookup field to see how the gateway response changes
-    // when no direct @lookup for Product exists in the composed schema.
-    [Lookup, Internal]
-    public static Product? GetProductById([ID<Product>] int id) => new(id);
+[QueryType]
+public static partial class ReviewQueries
+{
+    public static Review GetReviewWithExistingProduct() => ReviewRepository.GetById(1)!;
+    
+    public static Review GetReviewWithMissingProduct() => ReviewRepository.GetById(2)!;
 }
