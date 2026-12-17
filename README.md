@@ -1,14 +1,8 @@
-# Fusion: Non-nullable field returns `null` without error when no direct `@lookup` exists for the type
+# Fusion: Missing error if non-nullable field returns `null` when no direct `@lookup` exists for the type
 
 **Product:** Hot Chocolate (Fusion)
 
 **Version:** 16.8.2 (.NET 11, Aspire 17.0.1)
-
-### Setup
-
-- `src/Products`: owns a single `Product` (`id = 1`, `name = "Table"`) and exposes it via Relay `node(id: ID!): Node @lookup` (`AddGlobalObjectIdentification(o => o.MarkNodeFieldAsLookup = true)`).
-- `src/Reviews`: exposes two `Review` items, each referencing a `Product` — review `1` references the existing product (`1`), and review `2` references a non-existent product (`2`). It also defines an `@internal` `@lookup` field `productById` on `Query` that is never used in execution.
-- `src/Gateway`: Hot Chocolate Fusion gateway composed over `products` and `reviews`.
 
 ### Steps to reproduce
 
@@ -26,7 +20,60 @@
        }
      }
    }
+   ```
+
+### What is expected?
+
+Since the product on the review cannot be resolved by the products subgraph (returns `null`) and the `product` field is non-nullable,
+the response would violate the schema. With `o.DefaultErrorHandlingMode = ErrorHandlingMode.Null`, the gateway should null the affected
+field that can't be resolved and add an error to `errors` with the path to it.
+
+```json
+{
+  "errors": [
+    {
+      "message": "Cannot return null for non-nullable field.",
+      "path": [
+        "reviewWithMissingProduct",
+        "product",
+        "name"
+      ],
+      "extensions": {
+        "code": "HC0018"
+      }
+    }
+  ],
+  "data": {
+    "reviewWithMissingProduct": {
+      "id": "UmV2aWV3OjI=",
+      "text": "Missing product!",
+      "product": {
+        "id": "UHJvZHVjdDoy",
+        "name": null
+      }
+    }
+  }
+}
 ```
-   - **With `GetProductById` in `src/Reviews/Types.cs`**: the gateway returns a `HC0018` error (`Cannot return null for non-nullable field.`) at `["reviews", 1, "product", "name"]` and propagates the null as expected (`"data": null`).
-4. Comment out `GetProductById` in `src/Reviews/Types.cs`, restart the AppHost, and run `operations/reviews.graphql` again.
-   - **Without `GetProductById`**: the gateway runs the exact same subgraph queries, but returns `"name": null` for the missing product with **no errors** in the response.
+
+### What is actually happening?
+
+There is no error on the response.
+
+```json
+{
+  "data": {
+    "reviewWithMissingProduct": {
+      "id": "UmV2aWV3OjI=",
+      "text": "Missing product!",
+      "product": {
+        "id": "UHJvZHVjdDoy",
+        "name": null
+      }
+    }
+  }
+}
+```
+
+However, providing an otherwise unused lookup for `Product` by uncommenting `src/Products/Types.cs:26-27`
+changes the behavior and the error shows up as expected.
